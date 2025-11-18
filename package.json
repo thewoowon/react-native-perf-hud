@@ -1,6 +1,6 @@
 {
   "name": "react-native-perf-hud",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Real-time performance monitoring overlay for React Native apps",
   "main": "lib/commonjs/index.js",
   "module": "lib/module/index.js",
