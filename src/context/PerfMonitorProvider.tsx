@@ -10,7 +10,10 @@ import type {
 } from '../metrics/types';
 import { FpsCollector } from '../metrics/collectors/FpsCollector';
 import { RenderCollector } from '../metrics/collectors/RenderCollector';
+import { MemoryCollector } from '../metrics/collectors/MemoryCollector';
+import { NativeUiFpsCollector } from '../metrics/collectors/NativeUiFpsCollector';
 import { PerfOverlay } from '../overlay/PerfOverlay';
+import { DraggablePerfOverlay } from '../overlay/DraggablePerfOverlay';
 
 interface PerfMonitorProviderProps {
   children: React.ReactNode;
@@ -30,6 +33,8 @@ export const PerfMonitorProvider: React.FC<PerfMonitorProviderProps> = ({
 
   const fpsCollectorRef = useRef<FpsCollector | null>(null);
   const renderCollectorRef = useRef<RenderCollector | null>(null);
+  const memoryCollectorRef = useRef<MemoryCollector | null>(null);
+  const nativeUiFpsCollectorRef = useRef<NativeUiFpsCollector | null>(null);
 
   useEffect(() => {
     if (!config.enabled) {
@@ -38,21 +43,31 @@ export const PerfMonitorProvider: React.FC<PerfMonitorProviderProps> = ({
 
     const fpsCollector = new FpsCollector();
     const renderCollector = new RenderCollector();
+    const memoryCollector = new MemoryCollector();
+    const nativeUiFpsCollector = new NativeUiFpsCollector(
+      config.samplingIntervalMs
+    );
 
     fpsCollectorRef.current = fpsCollector;
     renderCollectorRef.current = renderCollector;
+    memoryCollectorRef.current = memoryCollector;
+    nativeUiFpsCollectorRef.current = nativeUiFpsCollector;
 
     fpsCollector.start();
     renderCollector.start();
+    memoryCollector.start();
+    nativeUiFpsCollector.start();
 
     const intervalId = setInterval(() => {
       const jsFps = fpsCollector.getValue();
       const renderCount = renderCollector.getTotalRenderCount();
+      const memoryMb = memoryCollector.getValue();
+      const uiFps = nativeUiFpsCollector.getValue();
 
       setMetrics({
         jsFps,
-        uiFps: undefined,
-        memoryMb: undefined,
+        uiFps,
+        memoryMb,
         renderCount,
         timestamp: Date.now(),
       });
@@ -62,6 +77,8 @@ export const PerfMonitorProvider: React.FC<PerfMonitorProviderProps> = ({
       clearInterval(intervalId);
       fpsCollector.stop();
       renderCollector.stop();
+      memoryCollector.stop();
+      nativeUiFpsCollector.stop();
     };
   }, [config.enabled, config.samplingIntervalMs]);
 
@@ -69,7 +86,7 @@ export const PerfMonitorProvider: React.FC<PerfMonitorProviderProps> = ({
     () => ({
       config,
       metrics,
-      renderCollector: renderCollectorRef.current!,
+      renderCollector: renderCollectorRef.current,
     }),
     [config, metrics]
   );
@@ -78,10 +95,12 @@ export const PerfMonitorProvider: React.FC<PerfMonitorProviderProps> = ({
     return <>{children}</>;
   }
 
+  const OverlayComponent = config.draggable ? DraggablePerfOverlay : PerfOverlay;
+
   return (
     <PerfMonitorContext.Provider value={contextValue}>
       {children}
-      {config.showOverlay && <PerfOverlay />}
+      {config.showOverlay && <OverlayComponent />}
     </PerfMonitorContext.Provider>
   );
 };

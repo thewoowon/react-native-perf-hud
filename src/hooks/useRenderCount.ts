@@ -15,7 +15,7 @@ export const useRenderCount = (componentName?: string): number => {
     }
   });
 
-  if (!context) {
+  if (!context || !context.renderCollector) {
     return renderCountRef.current;
   }
 

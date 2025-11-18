@@ -5,7 +5,7 @@ import type { RenderCollector } from '../metrics/collectors/RenderCollector';
 export interface PerfMonitorContextValue {
   config: Required<PerfMonitorConfig>;
   metrics: PerfMetrics;
-  renderCollector: RenderCollector;
+  renderCollector: RenderCollector | null;
 }
 
 const defaultConfig: Required<PerfMonitorConfig> = {
